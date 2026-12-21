@@ -1,7 +1,33 @@
-let nodemailer = require("nodemailer");
+import nodemailer from "nodemailer";
+import { emailValidator } from "../../../utils/string-utils.js";
 
 export default async function handler(req, res) {
-  const { fields = [], formName = "" } = req.body;
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return res.status(405).json({ success: false });
+  }
+
+  const { fields, formName } = req.body || {};
+  const requiredFields = [
+    "firstName",
+    "lastName",
+    "email",
+    "subject",
+    "message",
+  ];
+  if (
+    formName !== "Contact" ||
+    !fields ||
+    typeof fields !== "object" ||
+    Array.isArray(fields) ||
+    requiredFields.some(
+      name => typeof fields[name] !== "string" || !fields[name].trim()
+    ) ||
+    !emailValidator(fields.email) ||
+    (fields.paintings !== undefined && typeof fields.paintings !== "string")
+  ) {
+    return res.status(400).json({ success: false });
+  }
 
   let transporter = nodemailer.createTransport({
     host: "smtp.mailgun.org",
